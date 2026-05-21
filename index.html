@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Modelo de Socavación, Sedimentos y Frontera Móvil</title>
+  <meta name="description" content="Aplicación web para cálculo de socavación general, transporte de sedimentos, acorazamiento y frontera móvil en un tramo de río." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Aplicación técnica editable</p>
+      <h1>Socavación general, transporte de sedimentos y frontera móvil</h1>
+      <p class="lead">Modelo simplificado para un tramo de río con distancia entre secciones editable. Incluye Lischtvan-Levediev, Meyer-Peter Müller, balance aporte-capacidad, acorazamiento y evolución temporal de fondo.</p>
+    </div>
+    <div class="hero-actions">
+      <button id="runModelBtn" class="primary">Calcular modelo</button>
+      <button id="exportReportBtn">Exportar resultados CSV</button>
+      <button id="exportProjectBtn">Guardar proyecto JSON</button>
+      <label class="file-button">Cargar JSON<input id="importProjectInput" type="file" accept="application/json" hidden /></label>
+    </div>
+  </header>
+
+  <main>
+    <nav class="tabs" aria-label="Secciones de la aplicación">
+      <button class="tab active" data-tab="datos">Datos generales</button>
+      <button class="tab" data-tab="secciones">Secciones y granulometría</button>
+      <button class="tab" data-tab="hidrograma">Variación temporal</button>
+      <button class="tab" data-tab="resultados">Resultados</button>
+      <button class="tab" data-tab="ecuaciones">Ecuaciones y criterios</button>
+    </nav>
+
+    <section id="datos" class="panel active">
+      <div class="grid two">
+        <article class="card">
+          <h2>Parámetros físicos y numéricos</h2>
+          <div id="configForm" class="form-grid"></div>
+        </article>
+        <article class="card warn">
+          <h2>Alcance del modelo</h2>
+          <p>Esta herramienta sirve para evaluación preliminar, comparación de escenarios y revisión conceptual. No reemplaza una modelación hidráulica-sedimentológica formal ni levantamientos de terreno.</p>
+          <p>El cálculo de frontera móvil usa una forma simplificada de continuidad sedimentaria: compara el aporte sólido que entra a cada subtramo con la capacidad de transporte calculada. Si falta sedimento, erosiona; si sobra, deposita.</p>
+        </article>
+      </div>
+      <div class="card">
+        <h2>Controles rápidos</h2>
+        <div class="button-row">
+          <button id="resetExampleBtn">Restaurar ejemplo base</button>
+          <button id="addSectionBtn">Agregar sección</button>
+          <button id="clearBedChangesBtn">Limpiar cambios de fondo</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="secciones" class="panel">
+      <article class="card wide">
+        <div class="section-title">
+          <div>
+            <h2>Secciones hidráulicas con espaciamiento editable</h2>
+            <p>Ingrese geometría, caudal, rugosidad, granulometría, ancho móvil y límites de erosión. La distancia entre secciones se define en Datos generales como Δx.</p>
+          </div>
+          <button id="fillEvery100Btn">Generar estaciones según Δx</button>
+        </div>
+        <div class="table-wrap">
+          <table id="sectionsTable"></table>
+        </div>
+      </article>
+    </section>
+
+    <section id="hidrograma" class="panel">
+      <div class="grid two">
+        <article class="card">
+          <div class="section-title">
+            <div>
+              <h2>Hidrograma / escenario temporal</h2>
+              <p>Defina intervalos de tiempo, multiplicador de caudal y aporte sólido de entrada.</p>
+            </div>
+            <button id="addHydroRowBtn">Agregar fila</button>
+          </div>
+          <div class="table-wrap compact">
+            <table id="hydroTable"></table>
+          </div>
+        </article>
+        <article class="card">
+          <h2>Interpretación</h2>
+          <p><strong>Multiplicador de caudal:</strong> factor aplicado al caudal de cada sección. Por ejemplo, 1.30 aumenta todos los caudales en 30% durante ese intervalo.</p>
+          <p><strong>Aporte sólido:</strong> volumen sólido que entra por aguas arriba, en m³/s. Si la capacidad del tramo supera ese aporte, el modelo calcula erosión del lecho.</p>
+          <p><strong>Acorazamiento:</strong> cuando hay erosión, el D50 efectivo puede acercarse al D84, reduciendo la capacidad de transporte y limitando la erosión.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="resultados" class="panel">
+      <div class="summary-cards" id="summaryCards"></div>
+      <div class="grid two">
+        <article class="card chart-card">
+          <h2>Perfil longitudinal de fondo</h2>
+          <canvas id="profileCanvas" width="900" height="420" aria-label="Perfil longitudinal"></canvas>
+        </article>
+        <article class="card chart-card">
+          <h2>Socavación y cambio morfológico</h2>
+          <canvas id="scourCanvas" width="900" height="420" aria-label="Socavación por estación"></canvas>
+        </article>
+      </div>
+      <article class="card wide">
+        <h2>Resultados por sección</h2>
+        <div class="table-wrap">
+          <table id="resultsTable"></table>
+        </div>
+      </article>
+      <article class="card wide">
+        <h2>Serie temporal de frontera móvil</h2>
+        <div class="table-wrap">
+          <table id="timeTable"></table>
+        </div>
+      </article>
+    </section>
+
+    <section id="ecuaciones" class="panel">
+      <div class="grid two">
+        <article class="card">
+          <h2>Hidráulica básica</h2>
+          <pre><code>A = B · h
+P = B + 2h
+R = A / P
+V = Q / A
+τ = ρ · g · R · S
+Fr = V / √(g · h)</code></pre>
+          <p>La sección se aproxima como rectangular para hacer la plantilla editable y transparente. La estación longitudinal puede generarse con Δx constante o editarse manualmente. Para proyectos definitivos conviene usar secciones reales con puntos topográficos.</p>
+        </article>
+        <article class="card">
+          <h2>Socavación general Lischtvan-Levediev</h2>
+          <pre><code>α = Q / (B · h^(5/3))
+β = 0.7929 + 0.0973 · log10(Tr)
+z = 0.394557 - 0.04136·log10(Dm) - 0.00891·log10(Dm)^2
+Hs = [ α·h^(5/3) / (0.68·β·μ·φ·Dm^0.28) ]^(1/(1+z))
+ys = max(0, Hs - h)</code></pre>
+          <p>Dm se ingresa en mm. μ y φ son factores de corrección hidráulica/material.</p>
+        </article>
+        <article class="card">
+          <h2>Transporte de fondo Meyer-Peter Müller simplificado</h2>
+          <pre><code>θ = τ / [(ρs - ρ) · g · D50]
+θc = 0.047
+q*b = 8 · (θ - θc)^(3/2), si θ &gt; θc
+qb = q*b · √[(s - 1) · g · D50³]
+Qb = qb · Bmóvil</code></pre>
+          <p>Se usa como aproximación de transporte de fondo para arenas gruesas y gravas. No representa carga total fina ni suspensión de forma completa.</p>
+        </article>
+        <article class="card">
+          <h2>Frontera móvil / continuidad sedimentaria</h2>
+          <pre><code>ΔQs = Qs_entrada - Qs_salida
+Δz = ΔQs · Δt / [(1 - λp) · Bmóvil · Δx sección]
+Cota final = Cota inicial + ΣΔz</code></pre>
+          <p>Si Δz es positivo hay depósito. Si Δz es negativo hay erosión. El modelo limita la erosión con la profundidad máxima definida por sección.</p>
+        </article>
+      </div>
+      <article class="card wide">
+        <h2>Recomendaciones de uso</h2>
+        <ol>
+          <li>Ingrese una topografía representativa y no solo anchos medios cuando el cauce tenga barras, islas o brazos secundarios.</li>
+          <li>Use granulometría de lecho superficial y subsuperficial cuando exista acorazamiento.</li>
+          <li>Calibre el aporte sólido con mediciones, curvas de gasto sólido o información histórica.</li>
+          <li>Compare escenarios: crecida corta, crecida larga, alto aporte sólido, bajo aporte sólido, con y sin acorazamiento.</li>
+          <li>Para diseño definitivo, contrastar con HEC-RAS u otro modelo hidráulico/sedimentológico validado.</li>
+        </ol>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <p>Modelo conceptual para ingeniería preliminar. Revise unidades, condiciones de borde y validez de ecuaciones antes de usar resultados en diseño.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "Socavación y Frontera Móvil",
+  "short_name": "Socavación",
+  "description": "Modelo preliminar de socavación, sedimentos, acorazamiento y frontera móvil.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#0f5f73",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
